@@ -1,0 +1,1672 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ระบบข้อสอบ — ดนตรีพื้นบ้าน</title>
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+<style>
+:root {
+  --primary: #19702b;
+  --primary-dark: #114d1e;
+  --primary-light: #2a9940;
+  --accent: #e1c53d;
+  --accent-dark: #c9a f00;
+  --bg: #f5f0e8;
+  --bg2: #ede6d5;
+  --card: #faf6ee;
+  --border: #19702b;
+  --text: #1a1a0f;
+  --text2: #4a4a2a;
+  --danger: #c0392b;
+  --warning: #e67e22;
+  --success: #19702b;
+  --shadow: 4px 4px 0px #19702b;
+  --radius: 4px;
+}
+[data-theme="blue"] {
+  --primary: #1a3a6b;
+  --primary-dark: #0f2347;
+  --primary-light: #2a5aab;
+  --accent: #e8f0fe;
+  --bg: #f0f4ff;
+  --bg2: #e0e8f8;
+  --card: #f8faff;
+  --border: #1a3a6b;
+  --text: #0a0f2a;
+  --text2: #2a3a5a;
+  --shadow: 4px 4px 0px #1a3a6b;
+}
+[data-theme="purple"] {
+  --primary: #6b1a5a;
+  --primary-dark: #47103a;
+  --primary-light: #9b2a8a;
+  --accent: #f8d0f0;
+  --bg: #fdf0fb;
+  --bg2: #f5e0f3;
+  --card: #fff5fe;
+  --border: #6b1a5a;
+  --text: #2a0a22;
+  --text2: #5a2a50;
+  --shadow: 4px 4px 0px #6b1a5a;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'Kanit', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  background-image: repeating-linear-gradient(
+    45deg,
+    transparent,
+    transparent 20px,
+    rgba(25,112,43,0.03) 20px,
+    rgba(25,112,43,0.03) 21px
+  );
+}
+.app-header {
+  background: var(--primary);
+  color: var(--accent);
+  padding: 0;
+  border-bottom: 4px solid var(--accent);
+  position: relative;
+  overflow: hidden;
+}
+.app-header::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: repeating-linear-gradient(
+    90deg,
+    transparent,
+    transparent 30px,
+    rgba(255,255,255,0.04) 30px,
+    rgba(255,255,255,0.04) 31px
+  );
+}
+.header-inner {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 16px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: relative;
+  z-index: 1;
+}
+.header-title {
+  display: flex;
+  flex-direction: column;
+}
+.header-title .main-title {
+  font-size: 1.6rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  line-height: 1.1;
+  text-shadow: 2px 2px 0 rgba(0,0,0,0.3);
+}
+.header-title .sub-title {
+  font-size: 0.8rem;
+  font-weight: 400;
+  opacity: 0.8;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.header-badge {
+  background: var(--accent);
+  color: var(--primary-dark);
+  padding: 4px 12px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  border: 2px solid var(--primary-dark);
+  letter-spacing: 0.05em;
+}
+.nav-tabs {
+  background: var(--primary-dark);
+  border-bottom: 3px solid var(--accent);
+  display: flex;
+  max-width: 100%;
+  overflow-x: auto;
+}
+.nav-tab {
+  padding: 12px 24px;
+  color: rgba(225,197,61,0.6);
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  border: none;
+  background: none;
+  font-family: 'Kanit', sans-serif;
+  white-space: nowrap;
+  letter-spacing: 0.05em;
+  transition: all 0.2s;
+  border-bottom: 3px solid transparent;
+  margin-bottom: -3px;
+  position: relative;
+}
+.nav-tab:hover { color: var(--accent); background: rgba(255,255,255,0.05); }
+.nav-tab.active {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+  background: rgba(255,255,255,0.08);
+}
+.tab-content { display: none; }
+.tab-content.active { display: block; }
+.container { max-width: 1200px; margin: 0 auto; padding: 24px; }
+
+.retro-card {
+  background: var(--card);
+  border: 2px solid var(--border);
+  box-shadow: var(--shadow);
+  padding: 24px;
+  margin-bottom: 20px;
+  position: relative;
+}
+.retro-card::before {
+  content: '';
+  position: absolute;
+  top: 4px; left: 4px; right: -4px; bottom: -4px;
+  border: 1px solid var(--border);
+  opacity: 0.3;
+  pointer-events: none;
+}
+.retro-card-title {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--primary);
+  border-bottom: 2px solid var(--accent);
+  padding-bottom: 10px;
+  margin-bottom: 16px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.retro-card-title .icon { font-size: 1.2rem; }
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 20px;
+  font-family: 'Kanit', sans-serif;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  border: 2px solid;
+  letter-spacing: 0.05em;
+  transition: all 0.15s;
+  text-decoration: none;
+}
+.btn:active { transform: translate(2px, 2px); box-shadow: none !important; }
+.btn-primary {
+  background: var(--primary);
+  color: var(--accent);
+  border-color: var(--primary-dark);
+  box-shadow: 3px 3px 0 var(--primary-dark);
+}
+.btn-primary:hover { background: var(--primary-light); }
+.btn-accent {
+  background: var(--accent);
+  color: var(--primary-dark);
+  border-color: var(--primary);
+  box-shadow: 3px 3px 0 var(--primary);
+}
+.btn-accent:hover { filter: brightness(1.1); }
+.btn-danger {
+  background: var(--danger);
+  color: #fff;
+  border-color: #8b1a12;
+  box-shadow: 3px 3px 0 #8b1a12;
+}
+.btn-outline {
+  background: transparent;
+  color: var(--primary);
+  border-color: var(--primary);
+  box-shadow: 2px 2px 0 var(--primary);
+}
+.btn-outline:hover { background: var(--primary); color: var(--accent); }
+.btn-sm { padding: 6px 12px; font-size: 0.8rem; }
+.btn-lg { padding: 14px 28px; font-size: 1rem; }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; box-shadow: 1px 1px 0 currentColor !important; }
+
+.form-group { margin-bottom: 16px; }
+.form-label {
+  display: block;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text2);
+  margin-bottom: 6px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.form-input {
+  width: 100%;
+  padding: 10px 14px;
+  font-family: 'Kanit', sans-serif;
+  font-size: 0.95rem;
+  background: var(--bg);
+  border: 2px solid var(--border);
+  color: var(--text);
+  outline: none;
+  transition: border-color 0.2s;
+}
+.form-input:focus { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(225,197,61,0.3); }
+.form-hint { font-size: 0.78rem; color: var(--text2); margin-top: 4px; opacity: 0.8; }
+
+.progress-bar-outer {
+  background: var(--bg2);
+  border: 2px solid var(--border);
+  height: 16px;
+  margin-bottom: 4px;
+  position: relative;
+  overflow: hidden;
+}
+.progress-bar-inner {
+  height: 100%;
+  background: var(--primary);
+  transition: width 0.4s;
+  position: relative;
+  overflow: hidden;
+}
+.progress-bar-inner::after {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: repeating-linear-gradient(
+    90deg,
+    transparent,
+    transparent 8px,
+    rgba(255,255,255,0.2) 8px,
+    rgba(255,255,255,0.2) 9px
+  );
+}
+.progress-text { font-size: 0.8rem; color: var(--text2); font-weight: 600; text-align: right; }
+
+.question-card {
+  background: var(--card);
+  border: 3px solid var(--border);
+  box-shadow: 6px 6px 0 var(--primary-dark);
+  padding: 28px;
+  position: relative;
+}
+.question-number-badge {
+  position: absolute;
+  top: -14px;
+  left: 20px;
+  background: var(--accent);
+  color: var(--primary-dark);
+  padding: 2px 14px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  border: 2px solid var(--primary);
+  letter-spacing: 0.1em;
+}
+.question-text {
+  font-size: 1.15rem;
+  font-weight: 600;
+  line-height: 1.6;
+  margin-bottom: 20px;
+  margin-top: 8px;
+  color: var(--text);
+}
+.choice-list { display: flex; flex-direction: column; gap: 10px; }
+.choice-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 16px;
+  border: 2px solid var(--bg2);
+  background: var(--bg);
+  cursor: pointer;
+  transition: all 0.15s;
+  position: relative;
+}
+.choice-item:hover { border-color: var(--primary); background: var(--bg2); transform: translateX(2px); }
+.choice-item.selected {
+  border-color: var(--primary);
+  background: rgba(25,112,43,0.1);
+  box-shadow: 3px 3px 0 var(--primary);
+}
+.choice-item.correct { border-color: var(--success); background: rgba(25,112,43,0.15); }
+.choice-item.wrong { border-color: var(--danger); background: rgba(192,57,43,0.1); }
+.choice-letter {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  background: var(--primary);
+  color: var(--accent);
+  font-weight: 700;
+  font-size: 0.95rem;
+  border: 2px solid var(--primary-dark);
+  flex-shrink: 0;
+}
+.choice-item.selected .choice-letter { background: var(--accent); color: var(--primary-dark); }
+.choice-item.correct .choice-letter { background: var(--success); color: #fff; }
+.choice-item.wrong .choice-letter { background: var(--danger); color: #fff; }
+.choice-text { font-size: 0.95rem; line-height: 1.5; padding-top: 4px; }
+
+.timer-circle-wrap {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 56px;
+  height: 56px;
+}
+.timer-svg { width: 56px; height: 56px; transform: rotate(-90deg); }
+.timer-bg { fill: none; stroke: var(--bg2); stroke-width: 5; }
+.timer-fg { fill: none; stroke: var(--primary); stroke-width: 5; stroke-linecap: round; transition: stroke-dashoffset 0.5s linear, stroke 0.3s; }
+.timer-text {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--primary);
+  line-height: 1;
+}
+@keyframes pulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.08)} }
+.timer-pulse { animation: pulse 0.6s infinite; }
+
+.stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; margin-bottom: 20px; }
+.stat-card {
+  background: var(--card);
+  border: 2px solid var(--border);
+  box-shadow: 4px 4px 0 var(--primary-dark);
+  padding: 18px;
+  text-align: center;
+}
+.stat-value { font-size: 2rem; font-weight: 800; color: var(--primary); line-height: 1.1; }
+.stat-label { font-size: 0.8rem; font-weight: 600; color: var(--text2); margin-top: 4px; text-transform: uppercase; letter-spacing: 0.05em; }
+
+.data-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+.data-table th {
+  background: var(--primary);
+  color: var(--accent);
+  padding: 10px 12px;
+  text-align: left;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  font-size: 0.8rem;
+  border: 1px solid var(--primary-dark);
+}
+.data-table td {
+  padding: 9px 12px;
+  border: 1px solid var(--bg2);
+  vertical-align: middle;
+  background: var(--card);
+}
+.data-table tr:nth-child(even) td { background: var(--bg); }
+.data-table tr:hover td { background: rgba(25,112,43,0.06); }
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  border: 1px solid;
+  letter-spacing: 0.03em;
+}
+.badge-green { background: rgba(25,112,43,0.15); color: #19702b; border-color: #19702b; }
+.badge-red { background: rgba(192,57,43,0.15); color: #c0392b; border-color: #c0392b; }
+.badge-yellow { background: rgba(225,197,61,0.2); color: #8b6f00; border-color: #c9af00; }
+
+.admin-lock {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 60vh;
+  gap: 20px;
+}
+.lock-icon { font-size: 4rem; }
+.lock-form { width: 100%; max-width: 360px; }
+
+.modal-overlay {
+  display: none;
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.6);
+  z-index: 1000;
+  align-items: center;
+  justify-content: center;
+}
+.modal-overlay.open { display: flex; }
+.modal-box {
+  background: var(--card);
+  border: 3px solid var(--border);
+  box-shadow: 8px 8px 0 var(--primary-dark);
+  padding: 28px;
+  max-width: 500px;
+  width: 90%;
+  position: relative;
+}
+.modal-title {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--primary);
+  margin-bottom: 14px;
+  padding-bottom: 10px;
+  border-bottom: 2px solid var(--accent);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.modal-btns { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
+
+.score-big { font-size: 3.5rem; font-weight: 800; color: var(--primary); line-height: 1; }
+.score-sub { font-size: 1rem; font-weight: 600; color: var(--text2); }
+.result-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--bg2);
+  margin-bottom: 8px;
+  background: var(--bg);
+}
+.result-icon { font-size: 1.2rem; min-width: 24px; }
+.result-q { font-size: 0.88rem; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+.result-ans { font-size: 0.8rem; color: var(--text2); }
+
+.toggle-wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+}
+.toggle {
+  position: relative;
+  width: 48px;
+  height: 26px;
+  flex-shrink: 0;
+}
+.toggle input { opacity: 0; width: 0; height: 0; }
+.toggle-slider {
+  position: absolute;
+  cursor: pointer;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: var(--bg2);
+  border: 2px solid var(--border);
+  transition: 0.3s;
+}
+.toggle-slider:before {
+  position: absolute;
+  content: '';
+  height: 16px;
+  width: 16px;
+  left: 3px;
+  bottom: 3px;
+  background: var(--border);
+  transition: 0.3s;
+}
+input:checked + .toggle-slider { background: var(--primary); }
+input:checked + .toggle-slider:before { transform: translateX(22px); background: var(--accent); }
+.toggle-label { font-size: 0.9rem; font-weight: 600; color: var(--text); }
+
+.theme-options { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 8px; }
+.theme-option {
+  width: 80px;
+  cursor: pointer;
+  border: 3px solid transparent;
+  padding: 4px;
+  transition: all 0.2s;
+}
+.theme-option.active { border-color: var(--accent); }
+.theme-swatch {
+  height: 40px;
+  border: 2px solid #333;
+  display: flex;
+  overflow: hidden;
+}
+.theme-swatch .c1 { flex: 1; }
+.theme-swatch .c2 { flex: 1; }
+.theme-name { font-size: 0.75rem; font-weight: 600; text-align: center; margin-top: 4px; color: var(--text2); }
+
+.pagination { display: flex; gap: 6px; align-items: center; justify-content: center; margin-top: 16px; }
+.page-btn {
+  padding: 6px 12px;
+  border: 2px solid var(--border);
+  background: var(--bg);
+  font-family: 'Kanit', sans-serif;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  color: var(--text);
+  transition: all 0.15s;
+}
+.page-btn:hover { background: var(--primary); color: var(--accent); }
+.page-btn.active { background: var(--primary); color: var(--accent); }
+.page-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.filter-row { display: flex; gap: 10px; align-items: center; margin-bottom: 14px; flex-wrap: wrap; }
+.filter-select {
+  padding: 8px 12px;
+  border: 2px solid var(--border);
+  background: var(--bg);
+  font-family: 'Kanit', sans-serif;
+  font-size: 0.88rem;
+  color: var(--text);
+  outline: none;
+  cursor: pointer;
+}
+
+.chart-container { position: relative; height: 260px; }
+
+@keyframes fadeIn { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
+.fade-in { animation: fadeIn 0.3s ease; }
+
+.ornament {
+  text-align: center;
+  color: var(--accent);
+  font-size: 1.2rem;
+  letter-spacing: 0.3em;
+  margin: 8px 0;
+  user-select: none;
+}
+
+.section-divider {
+  border: none;
+  border-top: 2px solid var(--bg2);
+  margin: 20px 0;
+}
+.section-divider.accent { border-top-color: var(--accent); }
+
+.inline-edit-row td { padding: 6px !important; }
+.inline-edit-row input, .inline-edit-row select {
+  width: 100%;
+  padding: 4px 8px;
+  font-family: 'Kanit', sans-serif;
+  font-size: 0.82rem;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+}
+
+#toast-container {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.toast {
+  padding: 10px 18px;
+  background: var(--primary);
+  color: var(--accent);
+  border: 2px solid var(--accent);
+  font-size: 0.88rem;
+  font-weight: 600;
+  box-shadow: 3px 3px 0 var(--primary-dark);
+  animation: fadeIn 0.2s ease;
+  max-width: 320px;
+}
+.toast.error { background: var(--danger); border-color: #ff6b6b; }
+
+.welcome-banner {
+  background: var(--primary);
+  color: var(--accent);
+  padding: 20px 28px;
+  margin-bottom: 24px;
+  border: 2px solid var(--accent);
+  box-shadow: 6px 6px 0 var(--primary-dark);
+  text-align: center;
+}
+.welcome-banner h2 { font-size: 1.4rem; font-weight: 800; margin-bottom: 4px; }
+.welcome-banner p { font-size: 0.85rem; opacity: 0.85; }
+
+.anon-mode-btn {
+  background: none;
+  border: none;
+  color: var(--text2);
+  font-family: 'Kanit', sans-serif;
+  font-size: 0.83rem;
+  cursor: pointer;
+  text-decoration: underline;
+  padding: 4px;
+}
+
+@media (max-width: 640px) {
+  .header-inner { flex-direction: column; gap: 10px; text-align: center; }
+  .stat-grid { grid-template-columns: repeat(2, 1fr); }
+  .container { padding: 14px; }
+  .question-card { padding: 20px 16px; }
+  .nav-tab { padding: 10px 14px; font-size: 0.82rem; }
+}
+</style>
+</head>
+<body>
+
+<header class="app-header">
+  <div class="header-inner">
+    <div class="header-title">
+      <span class="main-title" id="headerTitle">ระบบข้อสอบ ดนตรีพื้นบ้าน</span>
+      <span class="sub-title" id="headerDev">กุญชรศิรวิทย์ — นายสุทธิพงษ์ พงษ์วัน</span>
+    </div>
+    <span class="header-badge">RETRO QUIZ</span>
+  </div>
+  <nav class="nav-tabs">
+    <button class="nav-tab active" onclick="switchTab('quiz')">📝 ทำข้อสอบ</button>
+    <button class="nav-tab" onclick="switchTab('admin')">⚙️ จัดการข้อสอบ</button>
+    <button class="nav-tab" onclick="switchTab('dashboard')">📊 Dashboard</button>
+    <button class="nav-tab" onclick="switchTab('settings')">🔧 ตั้งค่า</button>
+  </nav>
+</header>
+
+<!-- TAB 1: QUIZ -->
+<div id="tab-quiz" class="tab-content active">
+  <div class="container">
+    <!-- Start Screen -->
+    <div id="startScreen" class="fade-in">
+      <div class="welcome-banner">
+        <h2 id="welcomeSubjectName">วิชา: ดนตรีพื้นบ้าน</h2>
+        <p>กรุณากรอกข้อมูลก่อนเริ่มทำข้อสอบ</p>
+      </div>
+      <div class="retro-card" style="max-width:480px;margin:0 auto;">
+        <div class="retro-card-title"><span class="icon">🎼</span> ข้อมูลผู้เข้าสอบ</div>
+        <div class="form-group">
+          <label class="form-label">ชื่อ-นามสกุล</label>
+          <input type="text" id="studentName" class="form-input" placeholder="กรอกชื่อ-นามสกุล">
+        </div>
+        <div class="form-group">
+          <label class="form-label">ห้องเรียน</label>
+          <input type="text" id="studentRoom" class="form-input" placeholder="เช่น ม.3/1">
+        </div>
+        <div style="display:flex;gap:10px;align-items:center;margin-top:8px;flex-wrap:wrap;">
+          <button class="btn btn-primary btn-lg" onclick="startQuiz()">🚀 เริ่มทำข้อสอบ</button>
+          <button class="anon-mode-btn" onclick="startAnonymous()">🕶 โหมดไม่ระบุตัวตน</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Quiz Screen -->
+    <div id="quizScreen" style="display:none;" class="fade-in">
+      <div style="margin-bottom:14px;">
+        <div class="progress-bar-outer">
+          <div class="progress-bar-inner" id="progressBar" style="width:0%"></div>
+        </div>
+        <div class="progress-text" id="progressText">ข้อ 0 / 0</div>
+      </div>
+      <div class="question-card">
+        <span class="question-number-badge" id="qNumBadge">ข้อที่ 1</span>
+        <div id="timerWrap" class="timer-circle-wrap" style="display:none;">
+          <svg class="timer-svg" viewBox="0 0 56 56">
+            <circle class="timer-bg" cx="28" cy="28" r="23"/>
+            <circle class="timer-fg" id="timerCircle" cx="28" cy="28" r="23"
+              stroke-dasharray="144.51" stroke-dashoffset="0"/>
+          </svg>
+          <div class="timer-text" id="timerText">30</div>
+        </div>
+        <div class="question-text" id="questionText"></div>
+        <div class="choice-list" id="choiceList"></div>
+      </div>
+      <div style="display:flex;gap:10px;margin-top:18px;flex-wrap:wrap;">
+        <button class="btn btn-outline" onclick="prevQuestion()" id="btnPrev">◀ ก่อนหน้า</button>
+        <button class="btn btn-primary" onclick="nextQuestion()" id="btnNext">ถัดไป ▶</button>
+        <button class="btn btn-accent" onclick="submitQuiz()" id="btnSubmit" style="display:none;">✅ ส่งคำตอบ</button>
+      </div>
+    </div>
+
+    <!-- Result Screen -->
+    <div id="resultScreen" style="display:none;" class="fade-in">
+      <div class="retro-card" style="text-align:center;max-width:480px;margin:0 auto 20px;">
+        <div class="ornament">✦ ✦ ✦</div>
+        <div class="retro-card-title" style="justify-content:center;"><span class="icon">🏆</span> ผลการสอบ</div>
+        <div class="score-big" id="scoreBig">0</div>
+        <div class="score-sub" id="scoreSub">คะแนน</div>
+        <div id="passFailBadge" style="margin-top:12px;"></div>
+        <div class="ornament" style="margin-top:12px;">✦ ✦ ✦</div>
+      </div>
+      <div class="retro-card">
+        <div class="retro-card-title"><span class="icon">📋</span> สรุปรายข้อ</div>
+        <div id="resultItems"></div>
+      </div>
+      <button class="btn btn-primary" onclick="resetQuiz()" style="margin-top:10px;">🔄 ทำข้อสอบใหม่</button>
+    </div>
+  </div>
+</div>
+
+<!-- TAB 2: ADMIN -->
+<div id="tab-admin" class="tab-content">
+  <div class="container">
+    <div id="adminLock2" class="admin-lock">
+      <div class="lock-icon">🔒</div>
+      <div class="retro-card lock-form">
+        <div class="retro-card-title"><span class="icon">🔑</span> Admin Login</div>
+        <div class="form-group">
+          <label class="form-label">รหัสผ่าน</label>
+          <input type="password" id="adminPassInput" class="form-input" placeholder="รหัสผ่าน"
+            onkeydown="if(event.key==='Enter')adminLogin()">
+        </div>
+        <button class="btn btn-primary" onclick="adminLogin()">🔓 เข้าสู่ระบบ Admin</button>
+      </div>
+    </div>
+    <div id="adminPanel2" style="display:none;" class="fade-in">
+      <div class="retro-card">
+        <div class="retro-card-title"><span class="icon">📚</span> จัดการข้อสอบ
+          <div style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-accent btn-sm" onclick="openAddQuestion()">➕ เพิ่มข้อ</button>
+            <label class="btn btn-outline btn-sm" style="cursor:pointer;">
+              📥 Import Excel <input type="file" accept=".xlsx,.xls" style="display:none;" onchange="importExcel(this)">
+            </label>
+            <button class="btn btn-outline btn-sm" onclick="exportExcel()">📤 Export Excel</button>
+          </div>
+        </div>
+        <div id="questionsTableWrap">
+          <table class="data-table" id="questionsTable">
+            <thead>
+              <tr>
+                <th style="width:40px;">#</th>
+                <th>คำถาม</th>
+                <th style="width:60px;">เฉลย</th>
+                <th style="width:100px;">จัดการ</th>
+              </tr>
+            </thead>
+            <tbody id="questionsTbody"></tbody>
+          </table>
+        </div>
+        <div id="noQuestionsMsg" style="text-align:center;padding:30px;color:var(--text2);display:none;">
+          ยังไม่มีข้อสอบ กรุณาเพิ่มข้อสอบหรือ Import จาก Excel
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TAB 3: DASHBOARD -->
+<div id="tab-dashboard" class="tab-content">
+  <div class="container">
+    <div id="adminLock3" class="admin-lock">
+      <div class="lock-icon">🔒</div>
+      <div class="retro-card lock-form">
+        <div class="retro-card-title"><span class="icon">🔑</span> Admin Login</div>
+        <div class="form-group">
+          <label class="form-label">รหัสผ่าน</label>
+          <input type="password" id="adminPassInput3" class="form-input" placeholder="รหัสผ่าน"
+            onkeydown="if(event.key==='Enter')adminLogin3()">
+        </div>
+        <button class="btn btn-primary" onclick="adminLogin3()">🔓 เข้าสู่ระบบ Admin</button>
+      </div>
+    </div>
+    <div id="dashboardPanel" style="display:none;" class="fade-in">
+      <div class="stat-grid" id="statGrid">
+        <div class="stat-card"><div class="stat-value" id="statTotal">—</div><div class="stat-label">ผู้เข้าสอบ</div></div>
+        <div class="stat-card"><div class="stat-value" id="statAvg">—</div><div class="stat-label">คะแนนเฉลี่ย</div></div>
+        <div class="stat-card"><div class="stat-value" id="statMax">—</div><div class="stat-label">คะแนนสูงสุด</div></div>
+        <div class="stat-card"><div class="stat-value" id="statMin">—</div><div class="stat-label">คะแนนต่ำสุด</div></div>
+        <div class="stat-card"><div class="stat-value" id="statPass">—</div><div class="stat-label">ผ่านเกณฑ์ <span id="passPercentLabel"></span></div></div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;margin-bottom:20px;">
+        <div class="retro-card">
+          <div class="retro-card-title"><span class="icon">📊</span> คะแนนเฉลี่ยแยกห้อง</div>
+          <div class="chart-container"><canvas id="chartRoom"></canvas></div>
+        </div>
+        <div class="retro-card">
+          <div class="retro-card-title"><span class="icon">❌</span> Top 5 ข้อที่ตอบผิดมากสุด</div>
+          <div class="chart-container"><canvas id="chartWrong"></canvas></div>
+        </div>
+      </div>
+      <div class="retro-card">
+        <div class="retro-card-title">
+          <span class="icon">📋</span> รายชื่อนักเรียน
+          <div style="margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <select class="filter-select" id="filterRoom" onchange="renderStudentTable()">
+              <option value="">ทุกห้อง</option>
+            </select>
+            <button class="btn btn-danger btn-sm" onclick="clearResults()">🗑️ ล้างข้อมูลผลสอบ</button>
+          </div>
+        </div>
+        <div style="overflow-x:auto;">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>#</th><th>ชื่อ</th><th>ห้อง</th><th>คะแนน</th><th>ผล</th>
+              </tr>
+            </thead>
+            <tbody id="studentTbody"></tbody>
+          </table>
+        </div>
+        <div class="pagination" id="studentPagination"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TAB 4: SETTINGS -->
+<div id="tab-settings" class="tab-content">
+  <div class="container">
+    <div id="adminLock4" class="admin-lock">
+      <div class="lock-icon">🔒</div>
+      <div class="retro-card lock-form">
+        <div class="retro-card-title"><span class="icon">🔑</span> Admin Login</div>
+        <div class="form-group">
+          <label class="form-label">รหัสผ่าน</label>
+          <input type="password" id="adminPassInput4" class="form-input" placeholder="รหัสผ่าน"
+            onkeydown="if(event.key==='Enter')adminLogin4()">
+        </div>
+        <button class="btn btn-primary" onclick="adminLogin4()">🔓 เข้าสู่ระบบ Admin</button>
+      </div>
+    </div>
+    <div id="settingsPanel" style="display:none;" class="fade-in">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;">
+        <div>
+          <div class="retro-card">
+            <div class="retro-card-title"><span class="icon">📝</span> ข้อมูลระบบ</div>
+            <div class="form-group">
+              <label class="form-label">ชื่อระบบ</label>
+              <input type="text" id="settSystemName" class="form-input">
+            </div>
+            <div class="form-group">
+              <label class="form-label">ชื่อวิชา</label>
+              <input type="text" id="settSubjectName" class="form-input">
+            </div>
+            <div class="form-group">
+              <label class="form-label">ชื่อผู้พัฒนา</label>
+              <input type="text" id="settDevName" class="form-input">
+            </div>
+            <div class="form-group">
+              <label class="form-label">รหัสผ่าน Admin</label>
+              <input type="text" id="settAdminPass" class="form-input">
+            </div>
+          </div>
+          <div class="retro-card">
+            <div class="retro-card-title"><span class="icon">✅</span> เกณฑ์ผ่าน</div>
+            <div class="form-group">
+              <label class="form-label">ร้อยละคะแนนที่ผ่านเกณฑ์ (%)</label>
+              <input type="number" id="settPassPercent" class="form-input" min="1" max="100" value="60">
+              <div class="form-hint" id="passHint">นักเรียนต้องได้ ≥ 60% จึงถือว่าผ่าน</div>
+            </div>
+          </div>
+          <div class="retro-card">
+            <div class="retro-card-title"><span class="icon">⏱️</span> ระบบจับเวลา</div>
+            <div class="toggle-wrap">
+              <label class="toggle">
+                <input type="checkbox" id="settTimerEnabled" onchange="onTimerToggle()">
+                <span class="toggle-slider"></span>
+              </label>
+              <span class="toggle-label">เปิดใช้จับเวลาต่อข้อ</span>
+            </div>
+            <div class="form-group">
+              <label class="form-label">เวลาต่อข้อ (วินาที)</label>
+              <input type="number" id="settTimerSeconds" class="form-input" min="5" max="300" value="30">
+              <div class="form-hint">เวลานี้จะใช้กับทุกข้อเท่ากัน</div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="retro-card">
+            <div class="retro-card-title"><span class="icon">🎨</span> Color Theme</div>
+            <div class="theme-options">
+              <div class="theme-option active" data-theme="" onclick="selectTheme(this,'')">
+                <div class="theme-swatch"><div class="c1" style="background:#19702b;"></div><div class="c2" style="background:#e1c53d;"></div></div>
+                <div class="theme-name">เขียว-เหลือง</div>
+              </div>
+              <div class="theme-option" data-theme="blue" onclick="selectTheme(this,'blue')">
+                <div class="theme-swatch"><div class="c1" style="background:#1a3a6b;"></div><div class="c2" style="background:#e8f0fe;"></div></div>
+                <div class="theme-name">น้ำเงิน-ขาว</div>
+              </div>
+              <div class="theme-option" data-theme="purple" onclick="selectTheme(this,'purple')">
+                <div class="theme-swatch"><div class="c1" style="background:#6b1a5a;"></div><div class="c2" style="background:#f8d0f0;"></div></div>
+                <div class="theme-name">ม่วง-ชมพู</div>
+              </div>
+            </div>
+          </div>
+          <div class="retro-card">
+            <div class="retro-card-title"><span class="icon">📱</span> QR Code</div>
+            <div id="qrcode" style="margin:10px auto;width:fit-content;"></div>
+            <div style="margin-top:10px;display:flex;gap:8px;">
+              <button class="btn btn-outline btn-sm" onclick="copyURL()">📋 คัดลอก URL</button>
+            </div>
+          </div>
+          <div class="retro-card">
+            <div class="retro-card-title"><span class="icon">🗑️</span> จัดการข้อมูล</div>
+            <button class="btn btn-danger btn-sm" onclick="clearAllQuestions()">🗑️ ล้างข้อมูลข้อสอบทั้งหมด</button>
+          </div>
+        </div>
+      </div>
+      <div style="margin-top:16px;">
+        <button class="btn btn-accent btn-lg" onclick="saveSettings()">💾 บันทึกการตั้งค่า</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Add/Edit Question -->
+<div class="modal-overlay" id="modalQuestion">
+  <div class="modal-box">
+    <div class="modal-title" id="modalQTitle">เพิ่มข้อสอบ</div>
+    <input type="hidden" id="editQId">
+    <div class="form-group">
+      <label class="form-label">คำถาม</label>
+      <textarea id="qText" class="form-input" rows="3" style="resize:vertical;"></textarea>
+    </div>
+    <div class="form-group">
+      <label class="form-label">ตัวเลือก A</label>
+      <input type="text" id="qA" class="form-input">
+    </div>
+    <div class="form-group">
+      <label class="form-label">ตัวเลือก B</label>
+      <input type="text" id="qB" class="form-input">
+    </div>
+    <div class="form-group">
+      <label class="form-label">ตัวเลือก C</label>
+      <input type="text" id="qC" class="form-input">
+    </div>
+    <div class="form-group">
+      <label class="form-label">ตัวเลือก D</label>
+      <input type="text" id="qD" class="form-input">
+    </div>
+    <div class="form-group">
+      <label class="form-label">เฉลย</label>
+      <select id="qAns" class="form-input">
+        <option value="A">A</option>
+        <option value="B">B</option>
+        <option value="C">C</option>
+        <option value="D">D</option>
+      </select>
+    </div>
+    <div class="modal-btns">
+      <button class="btn btn-outline" onclick="closeModal()">ยกเลิก</button>
+      <button class="btn btn-primary" onclick="saveQuestion()">💾 บันทึก</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast-container"></div>
+
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyAGQbEN7R5JlZobItjx0FERck0NbSIAEug",
+  authDomain: "quiztest-86faa.firebaseapp.com",
+  projectId: "quiztest-86faa",
+  storageBucket: "quiztest-86faa.firebasestorage.app",
+  messagingSenderId: "859177449920",
+  appId: "1:859177449920:web:138da627a9954bd2a97025"
+};
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+
+let appSettings = {
+  systemName: 'ระบบข้อสอบ ดนตรีพื้นบ้าน',
+  subjectName: 'ดนตรีพื้นบ้าน',
+  devName: 'นายสุทธิพงษ์ พงษ์วัน | กุญชรศิรวิทย์',
+  password: '1234',
+  passPercent: 60,
+  timerEnabled: false,
+  timerSeconds: 30,
+  theme: ''
+};
+
+let adminLoggedIn = false;
+let questions = [];
+let results = [];
+let currentQ = 0;
+let userAnswers = [];
+let studentName = '';
+let studentRoom = '';
+let timerInterval = null;
+let timerLeft = 30;
+let currentTheme = '';
+let chartRoomInst = null;
+let chartWrongInst = null;
+let studentPage = 1;
+const PAGE_SIZE = 15;
+
+async function loadSettings() {
+  try {
+    const doc = await db.collection('settings').doc('main').get();
+    if (doc.exists) {
+      const d = doc.data();
+      appSettings = Object.assign(appSettings, d);
+    }
+  } catch(e) {}
+  applySettingsToUI();
+}
+
+function applySettingsToUI() {
+  document.getElementById('headerTitle').textContent = appSettings.systemName || 'ระบบข้อสอบ';
+  document.getElementById('headerDev').textContent = appSettings.devName || '';
+  document.getElementById('welcomeSubjectName').textContent = 'วิชา: ' + (appSettings.subjectName || '');
+  if (appSettings.theme !== undefined) {
+    document.body.setAttribute('data-theme', appSettings.theme);
+    currentTheme = appSettings.theme;
+    document.querySelectorAll('.theme-option').forEach(el => {
+      el.classList.toggle('active', el.dataset.theme === appSettings.theme);
+    });
+  }
+  const pp = document.getElementById('settPassPercent');
+  if (pp) pp.value = appSettings.passPercent || 60;
+  const ph = document.getElementById('passHint');
+  if (ph) ph.textContent = 'นักเรียนต้องได้ ≥ ' + (appSettings.passPercent || 60) + '% จึงถือว่าผ่าน';
+  const te = document.getElementById('settTimerEnabled');
+  if (te) te.checked = !!appSettings.timerEnabled;
+  const ts = document.getElementById('settTimerSeconds');
+  if (ts) { ts.value = appSettings.timerSeconds || 30; ts.disabled = !appSettings.timerEnabled; }
+  const sn = document.getElementById('settSystemName');
+  if (sn) sn.value = appSettings.systemName || '';
+  const sub = document.getElementById('settSubjectName');
+  if (sub) sub.value = appSettings.subjectName || '';
+  const dn = document.getElementById('settDevName');
+  if (dn) dn.value = appSettings.devName || '';
+  const ap = document.getElementById('settAdminPass');
+  if (ap) ap.value = appSettings.password || '1234';
+}
+
+async function loadQuestions() {
+  try {
+    const snap = await db.collection('questions').orderBy('order').get();
+    questions = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+  } catch(e) {
+    try {
+      const snap = await db.collection('questions').get();
+      questions = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    } catch(e2) { questions = []; }
+  }
+}
+
+async function loadResults() {
+  try {
+    const snap = await db.collection('results').orderBy('timestamp', 'desc').get();
+    results = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+  } catch(e) { results = []; }
+}
+
+function switchTab(tab) {
+  document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(el => el.classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.add('active');
+  event.target.classList.add('active');
+  if (tab === 'admin') { refreshAdminTab(); }
+  if (tab === 'dashboard') { refreshDashboardTab(); }
+  if (tab === 'settings') { refreshSettingsTab(); }
+}
+
+function refreshAdminTab() {
+  if (adminLoggedIn) {
+    document.getElementById('adminLock2').style.display = 'none';
+    document.getElementById('adminPanel2').style.display = 'block';
+    loadQuestions().then(renderQuestionsTable);
+  } else {
+    document.getElementById('adminLock2').style.display = 'flex';
+    document.getElementById('adminPanel2').style.display = 'none';
+  }
+}
+
+function refreshDashboardTab() {
+  if (adminLoggedIn) {
+    document.getElementById('adminLock3').style.display = 'none';
+    document.getElementById('dashboardPanel').style.display = 'block';
+    loadResults().then(renderDashboard);
+  } else {
+    document.getElementById('adminLock3').style.display = 'flex';
+    document.getElementById('dashboardPanel').style.display = 'none';
+  }
+}
+
+function refreshSettingsTab() {
+  if (adminLoggedIn) {
+    document.getElementById('adminLock4').style.display = 'none';
+    document.getElementById('settingsPanel').style.display = 'block';
+    applySettingsToUI();
+    generateQR();
+  } else {
+    document.getElementById('adminLock4').style.display = 'flex';
+    document.getElementById('settingsPanel').style.display = 'none';
+  }
+}
+
+function adminLogin() {
+  const p = document.getElementById('adminPassInput').value;
+  if (p === appSettings.password) {
+    adminLoggedIn = true;
+    document.getElementById('adminLock2').style.display = 'none';
+    document.getElementById('adminPanel2').style.display = 'block';
+    loadQuestions().then(renderQuestionsTable);
+    toast('เข้าสู่ระบบสำเร็จ ✅');
+  } else { toast('รหัสผ่านไม่ถูกต้อง', true); }
+}
+function adminLogin3() {
+  const p = document.getElementById('adminPassInput3').value;
+  if (p === appSettings.password) {
+    adminLoggedIn = true;
+    document.getElementById('adminLock3').style.display = 'none';
+    document.getElementById('dashboardPanel').style.display = 'block';
+    loadResults().then(renderDashboard);
+    toast('เข้าสู่ระบบสำเร็จ ✅');
+  } else { toast('รหัสผ่านไม่ถูกต้อง', true); }
+}
+function adminLogin4() {
+  const p = document.getElementById('adminPassInput4').value;
+  if (p === appSettings.password) {
+    adminLoggedIn = true;
+    document.getElementById('adminLock4').style.display = 'none';
+    document.getElementById('settingsPanel').style.display = 'block';
+    applySettingsToUI();
+    generateQR();
+    toast('เข้าสู่ระบบสำเร็จ ✅');
+  } else { toast('รหัสผ่านไม่ถูกต้อง', true); }
+}
+
+async function startQuiz() {
+  const name = document.getElementById('studentName').value.trim();
+  const room = document.getElementById('studentRoom').value.trim();
+  if (!name) { toast('กรุณากรอกชื่อ', true); return; }
+  await loadQuestions();
+  if (questions.length === 0) { toast('ยังไม่มีข้อสอบในระบบ', true); return; }
+  studentName = name;
+  studentRoom = room;
+  beginQuiz();
+}
+async function startAnonymous() {
+  await loadQuestions();
+  if (questions.length === 0) { toast('ยังไม่มีข้อสอบในระบบ', true); return; }
+  studentName = 'ไม่ระบุตัวตน';
+  studentRoom = '';
+  beginQuiz();
+}
+function beginQuiz() {
+  userAnswers = new Array(questions.length).fill(null);
+  currentQ = 0;
+  document.getElementById('startScreen').style.display = 'none';
+  document.getElementById('quizScreen').style.display = 'block';
+  document.getElementById('resultScreen').style.display = 'none';
+  renderQuestion();
+}
+
+function renderQuestion() {
+  const q = questions[currentQ];
+  const total = questions.length;
+  const pct = ((currentQ) / total) * 100;
+  document.getElementById('progressBar').style.width = pct + '%';
+  document.getElementById('progressText').textContent = 'ข้อ ' + (currentQ + 1) + ' / ' + total;
+  document.getElementById('qNumBadge').textContent = 'ข้อที่ ' + (currentQ + 1);
+  document.getElementById('questionText').textContent = q.question;
+  const choiceList = document.getElementById('choiceList');
+  const opts = ['A','B','C','D'];
+  const texts = [q.choiceA, q.choiceB, q.choiceC, q.choiceD];
+  choiceList.innerHTML = '';
+  opts.forEach((letter, i) => {
+    const div = document.createElement('div');
+    div.className = 'choice-item' + (userAnswers[currentQ] === letter ? ' selected' : '');
+    div.innerHTML = '<div class="choice-letter">' + letter + '</div><div class="choice-text">' + (texts[i] || '') + '</div>';
+    div.onclick = () => selectChoice(letter, div);
+    choiceList.appendChild(div);
+  });
+  document.getElementById('btnPrev').disabled = currentQ === 0;
+  document.getElementById('btnNext').style.display = currentQ < total - 1 ? 'inline-flex' : 'none';
+  document.getElementById('btnSubmit').style.display = currentQ === total - 1 ? 'inline-flex' : 'none';
+  stopTimer();
+  if (appSettings.timerEnabled && userAnswers[currentQ] === null) startTimer();
+  const tw = document.getElementById('timerWrap');
+  tw.style.display = appSettings.timerEnabled ? 'block' : 'none';
+}
+
+function selectChoice(letter, el) {
+  userAnswers[currentQ] = letter;
+  document.querySelectorAll('.choice-item').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+  stopTimer();
+}
+
+function nextQuestion() {
+  if (currentQ < questions.length - 1) { currentQ++; renderQuestion(); }
+}
+function prevQuestion() {
+  if (currentQ > 0) { currentQ--; renderQuestion(); }
+}
+
+function startTimer() {
+  timerLeft = appSettings.timerSeconds || 30;
+  updateTimerDisplay();
+  timerInterval = setInterval(() => {
+    timerLeft--;
+    updateTimerDisplay();
+    if (timerLeft <= 0) {
+      stopTimer();
+      if (userAnswers[currentQ] === null) userAnswers[currentQ] = null;
+      if (currentQ < questions.length - 1) { currentQ++; renderQuestion(); }
+      else { submitQuiz(); }
+    }
+  }, 1000);
+}
+function stopTimer() {
+  if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+}
+function updateTimerDisplay() {
+  const total = appSettings.timerSeconds || 30;
+  const pct = timerLeft / total;
+  const r = 23;
+  const circ = 2 * Math.PI * r;
+  const offset = circ * (1 - pct);
+  const circle = document.getElementById('timerCircle');
+  const text = document.getElementById('timerText');
+  if (!circle) return;
+  circle.style.strokeDashoffset = offset;
+  const wrap = document.getElementById('timerWrap');
+  if (pct > 0.5) { circle.style.stroke = 'var(--primary)'; text.style.color = 'var(--primary)'; wrap.classList.remove('timer-pulse'); }
+  else if (pct > 0.2) { circle.style.stroke = 'var(--warning)'; text.style.color = 'var(--warning)'; wrap.classList.remove('timer-pulse'); }
+  else { circle.style.stroke = 'var(--danger)'; text.style.color = 'var(--danger)'; wrap.classList.add('timer-pulse'); }
+  text.textContent = timerLeft;
+}
+
+async function submitQuiz() {
+  stopTimer();
+  let score = 0;
+  questions.forEach((q, i) => { if (userAnswers[i] === q.answer) score++; });
+  const total = questions.length;
+  const pct = total > 0 ? Math.round((score / total) * 100) : 0;
+  const pass = pct >= (appSettings.passPercent || 60);
+  document.getElementById('scoreBig').textContent = score + ' / ' + total;
+  document.getElementById('scoreSub').textContent = pct + '% — ' + (pass ? 'ผ่านเกณฑ์ 🎉' : 'ไม่ผ่านเกณฑ์');
+  document.getElementById('passFailBadge').innerHTML = pass
+    ? '<span class="badge badge-green">✅ ผ่าน</span>'
+    : '<span class="badge badge-red">❌ ไม่ผ่าน</span>';
+  const items = document.getElementById('resultItems');
+  items.innerHTML = '';
+  questions.forEach((q, i) => {
+    const correct = userAnswers[i] === q.answer;
+    const div = document.createElement('div');
+    div.className = 'result-item';
+    const ans = userAnswers[i] || 'ไม่ได้ตอบ';
+    const choiceTexts = { A: q.choiceA, B: q.choiceB, C: q.choiceC, D: q.choiceD };
+    div.innerHTML = '<div class="result-icon">' + (correct ? '✅' : '❌') + '</div>'
+      + '<div><div class="result-q">ข้อ ' + (i+1) + ': ' + q.question + '</div>'
+      + '<div class="result-ans">คำตอบของคุณ: <b>' + ans + (choiceTexts[ans] ? ' — '+choiceTexts[ans] : '') + '</b>'
+      + (correct ? '' : ' | เฉลย: <b>' + q.answer + ' — ' + (choiceTexts[q.answer] || '') + '</b>') + '</div></div>';
+    items.appendChild(div);
+  });
+  document.getElementById('quizScreen').style.display = 'none';
+  document.getElementById('resultScreen').style.display = 'block';
+  if (studentName !== 'ไม่ระบุตัวตน') {
+    try {
+      await db.collection('results').add({
+        name: studentName,
+        room: studentRoom,
+        score: score,
+        total: total,
+        percent: pct,
+        answers: userAnswers,
+        timestamp: firebase.firestore.FieldValue.serverTimestamp()
+      });
+    } catch(e) {}
+  }
+}
+
+function resetQuiz() {
+  stopTimer();
+  document.getElementById('startScreen').style.display = 'block';
+  document.getElementById('quizScreen').style.display = 'none';
+  document.getElementById('resultScreen').style.display = 'none';
+  document.getElementById('studentName').value = '';
+  document.getElementById('studentRoom').value = '';
+}
+
+function renderQuestionsTable() {
+  const tbody = document.getElementById('questionsTbody');
+  tbody.innerHTML = '';
+  const msg = document.getElementById('noQuestionsMsg');
+  if (questions.length === 0) { msg.style.display = 'block'; return; }
+  msg.style.display = 'none';
+  questions.forEach((q, i) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = '<td>' + (i+1) + '</td>'
+      + '<td style="max-width:400px;">' + q.question + '</td>'
+      + '<td><span class="badge badge-yellow">' + q.answer + '</span></td>'
+      + '<td><button class="btn btn-outline btn-sm" onclick="openEditQuestion(\'' + q.id + '\')">✏️</button> '
+      + '<button class="btn btn-danger btn-sm" onclick="deleteQuestion(\'' + q.id + '\')">🗑️</button></td>';
+    tbody.appendChild(tr);
+  });
+}
+
+function openAddQuestion() {
+  document.getElementById('modalQTitle').textContent = 'เพิ่มข้อสอบ';
+  document.getElementById('editQId').value = '';
+  document.getElementById('qText').value = '';
+  document.getElementById('qA').value = '';
+  document.getElementById('qB').value = '';
+  document.getElementById('qC').value = '';
+  document.getElementById('qD').value = '';
+  document.getElementById('qAns').value = 'A';
+  document.getElementById('modalQuestion').classList.add('open');
+}
+function openEditQuestion(id) {
+  const q = questions.find(x => x.id === id);
+  if (!q) return;
+  document.getElementById('modalQTitle').textContent = 'แก้ไขข้อสอบ';
+  document.getElementById('editQId').value = id;
+  document.getElementById('qText').value = q.question;
+  document.getElementById('qA').value = q.choiceA;
+  document.getElementById('qB').value = q.choiceB;
+  document.getElementById('qC').value = q.choiceC;
+  document.getElementById('qD').value = q.choiceD;
+  document.getElementById('qAns').value = q.answer;
+  document.getElementById('modalQuestion').classList.add('open');
+}
+function closeModal() {
+  document.getElementById('modalQuestion').classList.remove('open');
+}
+async function saveQuestion() {
+  const id = document.getElementById('editQId').value;
+  const data = {
+    question: document.getElementById('qText').value.trim(),
+    choiceA: document.getElementById('qA').value.trim(),
+    choiceB: document.getElementById('qB').value.trim(),
+    choiceC: document.getElementById('qC').value.trim(),
+    choiceD: document.getElementById('qD').value.trim(),
+    answer: document.getElementById('qAns').value,
+    order: id ? (questions.find(x => x.id === id)?.order ?? questions.length) : questions.length
+  };
+  if (!data.question) { toast('กรุณากรอกคำถาม', true); return; }
+  try {
+    if (id) { await db.collection('questions').doc(id).update(data); toast('แก้ไขสำเร็จ ✅'); }
+    else { await db.collection('questions').add(data); toast('เพิ่มข้อสอบสำเร็จ ✅'); }
+    closeModal();
+    await loadQuestions();
+    renderQuestionsTable();
+  } catch(e) { toast('เกิดข้อผิดพลาด: ' + e.message, true); }
+}
+async function deleteQuestion(id) {
+  if (!confirm('ลบข้อสอบนี้?')) return;
+  try {
+    await db.collection('questions').doc(id).delete();
+    toast('ลบสำเร็จ');
+    await loadQuestions();
+    renderQuestionsTable();
+  } catch(e) { toast('ลบไม่สำเร็จ', true); }
+}
+
+async function importExcel(input) {
+  if (!input.files[0]) return;
+  const file = input.files[0];
+  const reader = new FileReader();
+  reader.onload = async (e) => {
+    const wb = XLSX.read(e.target.result, { type: 'binary' });
+    const ws = wb.Sheets[wb.SheetNames[0]];
+    const rows = XLSX.utils.sheet_to_json(ws, { header: 1 });
+    if (rows.length < 2) { toast('ไม่พบข้อมูล', true); return; }
+    const dataRows = rows.slice(1).filter(r => r[0]);
+    if (dataRows.length + questions.length > 60) {
+      toast('รวมกันแล้วเกิน 60 ข้อ', true); return;
+    }
+    const batch = db.batch();
+    let cnt = questions.length;
+    dataRows.forEach(r => {
+      const ref = db.collection('questions').doc();
+      batch.set(ref, {
+        question: r[0] || '',
+        choiceA: r[1] || '',
+        choiceB: r[2] || '',
+        choiceC: r[3] || '',
+        choiceD: r[4] || '',
+        answer: (r[5] || 'A').toString().toUpperCase(),
+        order: cnt++
+      });
+    });
+    try {
+      await batch.commit();
+      toast('Import สำเร็จ ' + dataRows.length + ' ข้อ ✅');
+      await loadQuestions();
+      renderQuestionsTable();
+    } catch(e) { toast('Import ไม่สำเร็จ: ' + e.message, true); }
+  };
+  reader.readAsBinaryString(file);
+  input.value = '';
+}
+
+function exportExcel() {
+  const data = [['คำถาม','ตัวเลือก A','ตัวเลือก B','ตัวเลือก C','ตัวเลือก D','เฉลย']];
+  questions.forEach(q => data.push([q.question, q.choiceA, q.choiceB, q.choiceC, q.choiceD, q.answer]));
+  const ws = XLSX.utils.aoa_to_sheet(data);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'ข้อสอบ');
+  XLSX.writeFile(wb, 'questions_export.xlsx');
+}
+
+function renderDashboard() {
+  const pp = appSettings.passPercent || 60;
+  document.getElementById('passPercentLabel').textContent = '(' + pp + '%)';
+  if (results.length === 0) {
+    document.getElementById('statTotal').textContent = '0';
+    document.getElementById('statAvg').textContent = '—';
+    document.getElementById('statMax').textContent = '—';
+    document.getElementById('statMin').textContent = '—';
+    document.getElementById('statPass').textContent = '—';
+    document.getElementById('studentTbody').innerHTML = '<tr><td colspan="5" style="text-align:center;padding:20px;color:var(--text2);">ยังไม่มีข้อมูลผลสอบ</td></tr>';
+    document.getElementById('studentPagination').innerHTML = '';
+    renderCharts([]);
+    return;
+  }
+  const percents = results.map(r => r.percent || 0);
+  const avg = (percents.reduce((a, b) => a + b, 0) / percents.length).toFixed(1);
+  const max = Math.max(...percents);
+  const min = Math.min(...percents);
+  const passCount = results.filter(r => (r.percent || 0) >= pp).length;
+  const passRate = ((passCount / results.length) * 100).toFixed(1);
+  document.getElementById('statTotal').textContent = results.length;
+  document.getElementById('statAvg').textContent = avg + '%';
+  document.getElementById('statMax').textContent = max + '%';
+  document.getElementById('statMin').textContent = min + '%';
+  document.getElementById('statPass').innerHTML = passRate + '%<br><small style="font-size:0.7rem;font-weight:400;">(' + passCount + '/' + results.length + ' คน)</small>';
+  const rooms = [...new Set(results.map(r => r.room || 'ไม่ระบุ'))].sort();
+  const filterSel = document.getElementById('filterRoom');
+  const curFilter = filterSel.value;
+  filterSel.innerHTML = '<option value="">ทุกห้อง</option>';
+  rooms.forEach(room => {
+    const opt = document.createElement('option');
+    opt.value = room; opt.textContent = room;
+    if (room === curFilter) opt.selected = true;
+    filterSel.appendChild(opt);
+  });
+  renderCharts(rooms);
+  renderStudentTable();
+}
+
+function renderCharts(rooms) {
+  const pp = appSettings.passPercent || 60;
+  const roomAvgs = rooms.map(room => {
+    const rr = results.filter(r => (r.room || 'ไม่ระบุ') === room);
+    return { room, avg: rr.length ? (rr.reduce((s, r) => s + (r.percent || 0), 0) / rr.length).toFixed(1) : 0 };
+  });
+  if (chartRoomInst) chartRoomInst.destroy();
+  const ctxR = document.getElementById('chartRoom').getContext('2d');
+  chartRoomInst = new Chart(ctxR, {
+    type: 'bar',
+    data: {
+      labels: roomAvgs.map(r => r.room || 'ไม่ระบุ'),
+      datasets: [{ label: 'คะแนนเฉลี่ย (%)',
+        data: roomAvgs.map(r => r.avg),
+        backgroundColor: getComputedStyle(document.body).getPropertyValue('--primary').trim() || '#19702b',
+        borderColor: getComputedStyle(document.body).getPropertyValue('--accent').trim() || '#e1c53d',
+        borderWidth: 2 }]
+    },
+    options: { responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: { y: { min: 0, max: 100 } } }
+  });
+  const wrongMap = {};
+  results.forEach(r => {
+    if (r.answers && questions.length > 0) {
+      r.answers.forEach((ans, i) => {
+        if (i < questions.length && ans !== questions[i].answer) {
+          wrongMap[i] = (wrongMap[i] || 0) + 1;
+        }
+      });
+    }
+  });
+  const topWrong = Object.entries(wrongMap).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  if (chartWrongInst) chartWrongInst.destroy();
+  const ctxW = document.getElementById('chartWrong').getContext('2d');
+  chartWrongInst = new Chart(ctxW, {
+    type: 'bar',
+    data: {
+      labels: topWrong.map(([i]) => 'ข้อ ' + (parseInt(i)+1)),
+      datasets: [{ label: 'จำนวนที่ตอบผิด',
+        data: topWrong.map(([,v]) => v),
+        backgroundColor: '#c0392b',
+        borderColor: '#8b1a12',
+        borderWidth: 2 }]
+    },
+    options: { responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } } }
+  });
+}
+
+function renderStudentTable() {
+  const pp = appSettings.passPercent || 60;
+  const filterRoom = document.getElementById('filterRoom').value;
+  let filtered = results;
+  if (filterRoom) filtered = results.filter(r => (r.room || 'ไม่ระบุ') === filterRoom);
+  const total = filtered.length;
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  if (studentPage > totalPages) studentPage = 1;
+  const start = (studentPage - 1) * PAGE_SIZE;
+  const page = filtered.slice(start, start + PAGE_SIZE);
+  const tbody = document.getElementById('studentTbody');
+  tbody.innerHTML = '';
+  if (page.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:20px;color:var(--text2);">ไม่มีข้อมูล</td></tr>';
+    document.getElementById('studentPagination').innerHTML = '';
+    return;
+  }
+  page.forEach((r, i) => {
+    const pass = (r.percent || 0) >= pp;
+    const tr = document.createElement('tr');
+    tr.innerHTML = '<td>' + (start+i+1) + '</td>'
+      + '<td>' + (r.name || '—') + '</td>'
+      + '<td>' + (r.room || '—') + '</td>'
+      + '<td>' + (r.score || 0) + '/' + (r.total || 0) + ' (' + (r.percent || 0) + '%)</td>'
+      + '<td>' + (pass ? '<span class="badge badge-green">✅ ผ่าน</span>' : '<span class="badge badge-red">❌ ไม่ผ่าน</span>') + '</td>';
+    tbody.appendChild(tr);
+  });
+  const pag = document.getElementById('studentPagination');
+  pag.innerHTML = '';
+  const prevBtn = document.createElement('button');
+  prevBtn.className = 'page-btn';
+  prevBtn.textContent = '◀';
+  prevBtn.disabled = studentPage <= 1;
+  prevBtn.onclick = () => { studentPage--; renderStudentTable(); };
+  pag.appendChild(prevBtn);
+  for (let p = 1; p <= totalPages; p++) {
+    const b = document.createElement('button');
+    b.className = 'page-btn' + (p === studentPage ? ' active' : '');
+    b.textContent = p;
+    b.onclick = (pp => () => { studentPage = pp; renderStudentTable(); })(p);
+    pag.appendChild(b);
+  }
+  const nextBtn = document.createElement('button');
+  nextBtn.className = 'page-btn';
+  nextBtn.textContent = '▶';
+  nextBtn.disabled = studentPage >= totalPages;
+  nextBtn.onclick = () => { studentPage++; renderStudentTable(); };
+  pag.appendChild(nextBtn);
+}
+
+async function clearResults() {
+  if (!confirm('ยืนยันการล้างข้อมูลผลสอบทั้งหมด?')) return;
+  if (!confirm('ยืนยันอีกครั้ง: ข้อมูลจะถูกลบถาวรและไม่สามารถกู้คืนได้')) return;
+  try {
+    const snap = await db.collection('results').get();
+    const batch = db.batch();
+    snap.docs.forEach(d => batch.delete(d.ref));
+    await batch.commit();
+    results = [];
+    renderDashboard();
+    toast('ล้างข้อมูลผลสอบเรียบร้อย');
+  } catch(e) { toast('เกิดข้อผิดพลาด', true); }
+}
+
+async function clearAllQuestions() {
+  if (!confirm('ยืนยันการล้างข้อมูลข้อสอบทั้งหมด?')) return;
+  if (!confirm('ยืนยันอีกครั้ง: ข้อสอบทั้งหมดจะถูกลบถาวร')) return;
+  try {
+    const snap = await db.collection('questions').get();
+    const batch = db.batch();
+    snap.docs.forEach(d => batch.delete(d.ref));
+    await batch.commit();
+    questions = [];
+    renderQuestionsTable();
+    toast('ล้างข้อมูลข้อสอบเรียบร้อย');
+  } catch(e) { toast('เกิดข้อผิดพลาด', true); }
+}
+
+async function saveSettings() {
+  const pp = parseInt(document.getElementById('settPassPercent').value);
+  const ts = parseInt(document.getElementById('settTimerSeconds').value);
+  appSettings.systemName = document.getElementById('settSystemName').value.trim();
+  appSettings.subjectName = document.getElementById('settSubjectName').value.trim();
+  appSettings.devName = document.getElementById('settDevName').value.trim();
+  appSettings.password = document.getElementById('settAdminPass').value.trim() || '1234';
+  appSettings.passPercent = isNaN(pp) ? 60 : Math.min(100, Math.max(1, pp));
+  appSettings.timerEnabled = document.getElementById('settTimerEnabled').checked;
+  appSettings.timerSeconds = isNaN(ts) ? 30 : Math.min(300, Math.max(5, ts));
+  appSettings.theme = currentTheme;
+  try {
+    await db.collection('settings').doc('main').set(appSettings);
+    applySettingsToUI();
+    toast('บันทึกการตั้งค่าสำเร็จ ✅');
+  } catch(e) { toast('บันทึกไม่สำเร็จ: ' + e.message, true); }
+}
+
+function onTimerToggle() {
+  const enabled = document.getElementById('settTimerEnabled').checked;
+  document.getElementById('settTimerSeconds').disabled = !enabled;
+}
+
+function selectTheme(el, theme) {
+  document.querySelectorAll('.theme-option').forEach(o => o.classList.remove('active'));
+  el.classList.add('active');
+  currentTheme = theme;
+  document.body.setAttribute('data-theme', theme);
+}
+
+function generateQR() {
+  const qrDiv = document.getElementById('qrcode');
+  qrDiv.innerHTML = '';
+  try {
+    new QRCode(qrDiv, {
+      text: window.location.href,
+      width: 140, height: 140,
+      colorDark: '#19702b', colorLight: '#faf6ee',
+      correctLevel: QRCode.CorrectLevel.M
+    });
+  } catch(e) {}
+}
+
+function copyURL() {
+  navigator.clipboard.writeText(window.location.href).then(() => toast('คัดลอก URL แล้ว ✅'));
+}
+
+function toast(msg, isError = false) {
+  const el = document.createElement('div');
+  el.className = 'toast' + (isError ? ' error' : '');
+  el.textContent = msg;
+  document.getElementById('toast-container').appendChild(el);
+  setTimeout(() => el.remove(), 3000);
+}
+
+document.getElementById('settPassPercent').addEventListener('input', function() {
+  const v = parseInt(this.value) || 60;
+  document.getElementById('passHint').textContent = 'นักเรียนต้องได้ ≥ ' + v + '% จึงถือว่าผ่าน';
+});
+
+(async function init() {
+  await loadSettings();
+  await loadQuestions();
+})();
+</script>
+</body>
+</html>
